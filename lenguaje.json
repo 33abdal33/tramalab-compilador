@@ -1,0 +1,194 @@
+{
+  "nombre": "TramaDSL",
+  "version": "2.0",
+  "descripcion": "Lenguaje de dominio específico para operaciones logísticas: variables, expresiones aritméticas, condicionales y comandos de planta. Editar este archivo cambia los tokens, las palabras reservadas, los comandos, la gramática y el runtime generado sin modificar el código Python.",
+  "palabras_reservadas": {
+    "DEF": "Declara una variable (DEF nombre = expresión;).",
+    "SI": "Inicia una estructura condicional.",
+    "ENTONCES": "Separa la condición del bloque verdadero.",
+    "SINO": "Introduce el bloque alternativo de un SI."
+  },
+  "tokens": {
+    "IDENTIFICADOR": {
+      "regex": "[A-Za-zÁÉÍÓÚÜÑáéíóúüñ_][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9_]*",
+      "categoria": "IDENTIFICADOR",
+      "descripcion": "Nombre de variable, turno, máquina o lote (admite tildes y Ñ).",
+      "aceptados": ["produccion", "M2", "ALG01", "MAÑANA"],
+      "rechazados": ["2M", "A-B", "M 2"]
+    },
+    "NUMERO": {
+      "regex": "[0-9]+(\\.[0-9]+)?",
+      "categoria": "LITERAL",
+      "descripcion": "Número entero o decimal no negativo (el signo es un operador).",
+      "aceptados": ["500", "12.5", "0.75"],
+      "rechazados": [".5", "12.", "1,5"]
+    },
+    "CADENA": {
+      "regex": "\"([^\"]|[ÁÉÍÓÚÜÑáéíóúüñ¿¡°])*\"",
+      "categoria": "LITERAL",
+      "descripcion": "Texto entre comillas dobles en una sola línea.",
+      "aceptados": ["\"ALG01\"", "\"META_CUMPLIDA\"", "\"\""],
+      "rechazados": ["\"sin cerrar", "ALG01", "'simple'"]
+    },
+    "OP_IGUAL": {
+      "regex": "==",
+      "categoria": "OPERADOR_RELACIONAL",
+      "descripcion": "Igualdad.",
+      "aceptados": ["=="],
+      "rechazados": ["=", "==="]
+    },
+    "OP_DISTINTO": {
+      "regex": "!=",
+      "categoria": "OPERADOR_RELACIONAL",
+      "descripcion": "Desigualdad.",
+      "aceptados": ["!="],
+      "rechazados": ["!", "=!"]
+    },
+    "OP_MENOR_IGUAL": {
+      "regex": "<=",
+      "categoria": "OPERADOR_RELACIONAL",
+      "descripcion": "Menor o igual que.",
+      "aceptados": ["<="],
+      "rechazados": ["=<", "<"]
+    },
+    "OP_MAYOR_IGUAL": {
+      "regex": ">=",
+      "categoria": "OPERADOR_RELACIONAL",
+      "descripcion": "Mayor o igual que.",
+      "aceptados": [">="],
+      "rechazados": ["=>", ">"]
+    },
+    "OP_MENOR": {
+      "regex": "<",
+      "categoria": "OPERADOR_RELACIONAL",
+      "descripcion": "Menor que.",
+      "aceptados": ["<"],
+      "rechazados": ["<<", ""]
+    },
+    "OP_MAYOR": {
+      "regex": ">",
+      "categoria": "OPERADOR_RELACIONAL",
+      "descripcion": "Mayor que.",
+      "aceptados": [">"],
+      "rechazados": [">>", ""]
+    },
+    "ASIGNACION": {
+      "regex": "=",
+      "categoria": "OPERADOR_ASIGNACION",
+      "descripcion": "Asignación de un valor a una variable.",
+      "aceptados": ["="],
+      "rechazados": ["==", ":="]
+    },
+    "OP_SUMA": {
+      "regex": "\\+",
+      "categoria": "OPERADOR_ARITMETICO",
+      "descripcion": "Suma de números o concatenación de cadenas.",
+      "aceptados": ["+"],
+      "rechazados": ["++", ""]
+    },
+    "OP_RESTA": {
+      "regex": "-",
+      "categoria": "OPERADOR_ARITMETICO",
+      "descripcion": "Resta o negación unaria.",
+      "aceptados": ["-"],
+      "rechazados": ["--", ""]
+    },
+    "OP_MULT": {
+      "regex": "\\*",
+      "categoria": "OPERADOR_ARITMETICO",
+      "descripcion": "Multiplicación.",
+      "aceptados": ["*"],
+      "rechazados": ["**", ""]
+    },
+    "OP_DIV": {
+      "regex": "/",
+      "categoria": "OPERADOR_ARITMETICO",
+      "descripcion": "División.",
+      "aceptados": ["/"],
+      "rechazados": ["//", ""]
+    },
+    "PUNTO_Y_COMA": {
+      "regex": ";",
+      "categoria": "DELIMITADOR",
+      "descripcion": "Final de una instrucción.",
+      "aceptados": [";"],
+      "rechazados": [";;", ""]
+    },
+    "PAREN_IZQ": {
+      "regex": "\\(",
+      "categoria": "DELIMITADOR",
+      "descripcion": "Abre una agrupación o condición.",
+      "aceptados": ["("],
+      "rechazados": ["((", ""]
+    },
+    "PAREN_DER": {
+      "regex": "\\)",
+      "categoria": "DELIMITADOR",
+      "descripcion": "Cierra una agrupación o condición.",
+      "aceptados": [")"],
+      "rechazados": ["))", ""]
+    },
+    "LLAVE_IZQ": {
+      "regex": "\\{",
+      "categoria": "DELIMITADOR",
+      "descripcion": "Abre un bloque de sentencias.",
+      "aceptados": ["{"],
+      "rechazados": ["{{", ""]
+    },
+    "LLAVE_DER": {
+      "regex": "\\}",
+      "categoria": "DELIMITADOR",
+      "descripcion": "Cierra un bloque de sentencias.",
+      "aceptados": ["}"],
+      "rechazados": ["}}", ""]
+    }
+  },
+  "comandos": [
+    {
+      "nombre": "INICIAR_TURNO",
+      "argumento": "ETIQUETA",
+      "regla": "turno",
+      "inicia_turno": true,
+      "mensaje": "[TURNO] Turno {valor} iniciado",
+      "descripcion": "Abre el turno de trabajo (MAÑANA, TARDE o NOCHE)."
+    },
+    {
+      "nombre": "REGISTRAR",
+      "argumento": "NUMERO",
+      "regla": "no_negativo",
+      "requiere_turno": true,
+      "mensaje": "[PRODUCCIÓN] Registradas {valor} unidades",
+      "descripcion": "Registra unidades producidas. Requiere un turno activo."
+    },
+    {
+      "nombre": "REPORTAR_MERMA",
+      "argumento": "NUMERO",
+      "regla": "no_negativo",
+      "requiere_turno": true,
+      "mensaje": "[MERMA] Merma reportada: {valor} unidades",
+      "descripcion": "Reporta unidades perdidas. Requiere un turno activo."
+    },
+    {
+      "nombre": "DETENER_MAQUINA",
+      "argumento": "ETIQUETA",
+      "regla": null,
+      "mensaje": "[MÁQUINA] Máquina {valor} detenida",
+      "descripcion": "Detiene una máquina por su código."
+    },
+    {
+      "nombre": "CAMBIAR_LOTE",
+      "argumento": "ETIQUETA",
+      "regla": null,
+      "mensaje": "[LOTE] Lote activo: {valor}",
+      "descripcion": "Cambia el lote en proceso."
+    },
+    {
+      "nombre": "EMITIR",
+      "argumento": "CUALQUIERA",
+      "regla": null,
+      "mensaje": "{valor}",
+      "descripcion": "Imprime un valor o mensaje en la consola."
+    }
+  ],
+  "turnos_validos": ["MANANA", "MAÑANA", "TARDE", "NOCHE"]
+}
